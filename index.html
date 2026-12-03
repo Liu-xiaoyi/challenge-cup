@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>挑战杯材料审核助手</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --accent: #7c3aed;
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --border: #e5eaf2;
+    --text: #1f2937;
+    --muted: #64748b;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --shadow: 0 8px 24px rgba(15,23,42,.05);
+    --shadow-hover: 0 14px 34px rgba(15,23,42,.09);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", -apple-system, sans-serif;
+    background: radial-gradient(1200px 500px at 10% -10%, #e8f0ff 0%, transparent 60%),
+                radial-gradient(900px 420px at 100% 0%, #f3eaff 0%, transparent 55%), var(--bg);
+    color: var(--text); line-height: 1.65; min-height: 100vh;
+  }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 26px 22px 60px; }
+
+  header {
+    position: relative; overflow: hidden;
+    background: linear-gradient(120deg, #eff6ff 0%, #f5f3ff 58%, #fdf2f8 100%);
+    border: 1px solid #dbeafe; border-radius: 20px; padding: 26px 30px;
+    box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  header::after {
+    content: ""; position: absolute; right: -50px; top: -70px;
+    width: 220px; height: 220px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,58,237,.16), transparent 70%);
+  }
+  header::before {
+    content: ""; position: absolute; right: 110px; bottom: -90px;
+    width: 180px; height: 180px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(37,99,235,.14), transparent 70%);
+  }
+  h1 { position: relative; font-size: 29px; font-weight: 800; letter-spacing: -.6px; color: #1e293b; }
+  .badge { display: inline-block; background: rgba(255,255,255,.85); color: var(--primary-dark);
+    border: 1px solid #bfdbfe; font-size: 12px; font-weight: 700; padding: 5px 13px;
+    border-radius: 20px; margin-left: 12px; vertical-align: middle; }
+  .sub { position: relative; color: #475569; font-size: 14px; margin-top: 9px; }
+
+  .flow { display: flex; align-items: center; gap: 8px; margin: 0 0 22px 4px; flex-wrap: wrap; }
+  .flow-step { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #475569; font-weight: 600; }
+  .flow-step span { display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1px solid #bfdbfe;
+    color: var(--primary-dark); font-size: 11px; font-weight: 800; box-shadow: 0 2px 6px rgba(37,99,235,.12); }
+  .flow-line { width: 34px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #bfdbfe, #ddd6fe); }
+
+  .folder-bar { background: rgba(255,255,255,.92); border: 1px solid var(--border);
+    border-radius: 13px; padding: 14px 18px; display: flex; gap: 12px; align-items: center;
+    margin-bottom: 10px; box-shadow: var(--shadow); }
+  .folder-bar label { font-weight: 700; white-space: nowrap; font-size: 13px; color: #334155; }
+  .folder-bar input[type=text] { flex: 1; border: 1px solid var(--border); border-radius: 9px;
+    padding: 10px 14px; font-size: 14px; font-family: inherit; outline: none; color: var(--text);
+    background: #fff; transition: .18s; }
+  .folder-bar input[type=text]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+  #fileInfo { font-size: 13px; color: var(--muted); margin: 2px 0 20px 6px; min-height: 20px; }
+  #fileInfo.ok { color: var(--success); font-weight: 600; }
+
+  .btn { border: 1px solid transparent; border-radius: 9px; padding: 10px 19px; font-size: 13px;
+    font-family: inherit; cursor: pointer; font-weight: 700; transition: .16s; white-space: nowrap; }
+  .btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff;
+    box-shadow: 0 5px 14px rgba(37,99,235,.22); }
+  .btn-primary:hover { background: linear-gradient(135deg, #2563eb, #1d4ed8); transform: translateY(-1px); }
+  .btn-success { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff;
+    box-shadow: 0 5px 14px rgba(22,163,74,.22); }
+  .btn-success:hover { background: linear-gradient(135deg, #16a34a, #15803d); transform: translateY(-1px); }
+  .btn-ghost { background: #fff; color: #334155; border-color: var(--border); }
+  .btn-ghost:hover { background: #f8fafc; border-color: #cbd5e1; transform: translateY(-1px); }
+  .btn-sm { padding: 6px 13px; font-size: 12px; }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+  .gate-bar { background: #fffbeb; border-color: #fde68a; }
+  .gate-bar label { color: #92400e; }
+  .gate-bar input[type=text] { border-color: #fcd34d; }
+  .decision-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .file-item .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .btn.ignore { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+  .btn.ignore:hover { background: #fee2e2; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 17px;
+    padding: 22px 23px; box-shadow: var(--shadow); transition: .2s; }
+  .card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+  .card.full { grid-column: 1 / -1; }
+  .card-head { display: flex; align-items: center; gap: 11px; margin-bottom: 9px; }
+  .card-num { display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 9px; color: #fff; font-weight: 800; font-size: 14px;
+    background: linear-gradient(135deg, #60a5fa, #4f46e5); box-shadow: 0 4px 10px rgba(79,70,229,.2); }
+  .card h2 { font-size: 17px; font-weight: 800; color: #1e293b; }
+  .card .desc { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.7; }
+  .card .tip { font-size: 12px; color: #92400e; background: #fffbeb;
+    border: 1px solid #fef3c7; border-left: 3px solid #f59e0b; padding: 9px 12px;
+    border-radius: 0 8px 8px 0; margin-top: 14px; line-height: 1.7; }
+
+  .row { display: flex; gap: 10px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+  .row label { font-size: 13px; color: #475569; font-weight: 600; }
+  .row input[type=text] { border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+    font-size: 14px; font-family: inherit; outline: none; transition: .18s; }
+  .row input[type=text]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  textarea { width: 100%; min-height: 220px; border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; font-family: Consolas,"Microsoft YaHei",monospace; font-size: 13px;
+    line-height: 1.7; resize: vertical; outline: none; background: #fbfcfe; }
+  textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.1); background: #fff; }
+
+  .result { margin-top: 16px; padding: 16px 18px; border-radius: 12px; font-size: 13px; display: none; }
+  .result.show { display: block; }
+  .result.error { background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #ef4444; color: var(--danger); }
+  .result.ok { background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 4px solid #22c55e; }
+  .result h3 { font-size: 15px; margin-bottom: 9px; font-weight: 800; }
+  .result-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .result-summary { flex: 1; font-size: 13px; font-weight: 700; color: inherit;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fold-btn { flex: none; font: inherit; font-size: 12px; padding: 4px 12px; cursor: pointer;
+    border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #475569; }
+  .fold-btn:hover { background: #f1f5f9; }
+  .result.collapsed .result-body { display: none; }
+  .result.collapsed .result-head { margin-bottom: 0; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px;
+    margin-top: 10px; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+  th, td { border-bottom: 1px solid #eef2f7; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 700; color: #334155; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafbff; }
+  td.name-cell { white-space: nowrap; font-weight: 700; }
+  .path { color: var(--primary-dark); word-break: break-all; }
+  .open-btn { display: inline-flex; align-items: center; gap: 5px; background: var(--primary);
+    color: #fff; border: 1px solid transparent; border-radius: 7px; padding: 5px 12px;
+    font-size: 12px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: .15s; }
+  .open-btn:hover { background: var(--primary-dark); }
+  .open-btn.sm { padding: 4px 10px; margin: 0; font-size: 11px; background: #eff6ff;
+    color: var(--primary-dark); border-color: #bfdbfe; }
+  .open-btn.sm:hover { background: #dbeafe; }
+  .open-btn.sm.quick { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+  .open-btn.sm.quick:hover { background: #bbf7d0; }
+  .name-link { color: var(--primary-dark); cursor: pointer; border-bottom: 1px dashed var(--primary);
+    font-weight: 700; padding: 0 2px; border-radius: 4px; }
+  .name-link:hover { color: var(--danger); border-bottom-color: var(--danger); }
+  .name-link.checked { background: #fef3c7; color: #92400e; border-bottom-color: #f59e0b; }
+  .name-link.active { background: #fee2e2; color: #dc2626; border-bottom-color: #dc2626; }
+  .file-list { margin-top: 12px; max-height: 330px; overflow: auto; border: 1px solid var(--border);
+    border-radius: 10px; background: #fff; }
+  .file-item { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; transition: .12s; }
+  .file-item:nth-child(even) { background: #fbfcfe; }
+  .file-item:hover { background: #f5f8ff; }
+  .file-item:last-child { border-bottom: none; }
+  .file-item .fn { word-break: break-all; flex: 1; }
+
+  .graded-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px;
+    border-radius: 5px; margin-left: 6px; vertical-align: middle; }
+  .badge-high { background: #fee2e2; color: #991b1b; }
+  .badge-low { background: #dbeafe; color: #1e40af; }
+  .badge-safe { background: #dcfce7; color: #166534; }
+  .badge-done { background: #f1f5f9; color: #475569; }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 9px; margin: 12px 0; }
+  .summary-item { background: rgba(255,255,255,.85); border: 1px solid #dcfce7;
+    border-radius: 10px; padding: 9px 12px; }
+  .summary-item b { display: block; font-size: 19px; line-height: 1.2; color: #166534; }
+  .summary-item span { font-size: 11px; color: #64748b; }
+  .nr-panel { display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    flex-wrap: wrap; margin: 12px 0; padding: 13px 16px; border-radius: 12px;
+    background: linear-gradient(90deg, #f0fdf4, #ecfdf5); border: 1px solid #bbf7d0; }
+  .nr-panel .nr-text { font-size: 12px; color: #166534; line-height: 1.7; }
+  .nr-panel .nr-text b { font-size: 13px; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.42); display: none;
+    align-items: center; justify-content: center; z-index: 99; backdrop-filter: blur(4px); }
+  .overlay.show { display: flex; }
+  .spinner { background: #fff; padding: 30px 44px; border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.2); text-align: center; font-weight: 700; }
+  .spin { width: 38px; height: 38px; border: 4px solid #e2e8f0; border-top-color: var(--primary);
+    border-radius: 50%; animation: rot .8s linear infinite; margin: 0 auto 15px; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  footer { margin-top: 34px; text-align: center; color: #94a3b8; font-size: 12px; }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+    .wrap { padding: 18px 14px 44px; }
+    .folder-bar { flex-wrap: wrap; }
+    .flow-line { width: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>挑战杯材料审核助手<span class="badge">仅在本机处理 · 不上传</span></h1>
+    <div class="sub">选好材料文件夹 → 点功能按钮 → 看结果。所有姓名电话都留在这台电脑上。</div>
+  </header>
+
+  <div class="flow">
+    <span class="flow-step"><span>1</span> 填路径与操作人</span>
+    <span class="flow-line"></span>
+    <span class="flow-step"><span>2</span> 跑批核查</span>
+    <span class="flow-line"></span>
+    <span class="flow-step"><span>3</span> 逐份确认 / 一键确认无风险</span>
+  </div>
+
+  <div class="folder-bar gate-bar">
+    <label>操作人姓名（必填）</label>
+    <input type="text" id="operator" placeholder="每次操作都会记录这个名字，不填不能用" oninput="updateGates()" style="max-width:260px;">
+    <button class="btn btn-ghost gated" onclick="verifyAudit()">查看/校验日志</button>
+  </div>
+
+  <div class="folder-bar">
+    <label>材料文件夹</label>
+    <input type="text" id="folder" placeholder="把材料文件夹的完整路径粘到这里，例如 D:\挑战杯材料\2026">
+    <button class="btn btn-ghost gated" onclick="loadList()">检查文件</button>
+  </div>
+
+  <div class="folder-bar">
+    <label>输出目录</label>
+    <input type="text" id="outputDir" placeholder="可留空，默认保存到 项目内\输出；支持任意磁盘路径" oninput="updateGates()">
+    <button class="btn btn-ghost gated" onclick="openOutputDir()">打开输出目录</button>
+  </div>
+  <div id="fileInfo"></div>
+
+  <div class="folder-bar" style="margin-top:12px;background:#eff6ff;border-left-color:#3b82f6;">
+    <b>推荐流程：</b>纸质核查清单 / 编号对齐 → ⓪ 材料乱时先整理 → ① 检查 / 生成汇总表 → ② 多报查重 → ③ 脱敏 → ④ 排序
+  </div>
+
+  <div class="grid">
+    <div class="card" style="border-left:4px solid #16a34a;">
+      <div class="card-head"><span class="card-num" style="background:#16a34a;">源</span><h2>标准模板生成（从源头避免材料乱）</h2></div>
+      <div class="desc">同学要写策划书和申报表时，填几项基本信息，一键生成<b>标准命名、标准字段</b>的空白文档包（申报表 + 策划书 + 填写说明 + zip），发给同学编辑即可。这样交回来的材料，查重、脱敏、汇总表都能直接读。</div>
+      <div class="row">
+        <label>项目编号</label><input type="text" id="tplNumber" value="001" style="width:88px;" placeholder="如 001">
+        <label>作品名称</label><input type="text" id="tplProject" style="flex:1;" placeholder="必填，如 智能助老陪伴机器人">
+      </div>
+      <div class="row">
+        <label>负责人</label><input type="text" id="tplHead" style="width:110px;" placeholder="姓名">
+        <label>电话</label><input type="text" id="tplPhone" style="width:150px;" placeholder="手机号">
+        <label>学院</label><input type="text" id="tplCollege" style="width:130px;" placeholder="所属学院">
+      </div>
+      <div class="row">
+        <label>指导教师</label><input type="text" id="tplTeacher" style="width:130px;" placeholder="姓名">
+        <label>团队成员</label><input type="text" id="tplMembers" style="flex:1;" placeholder="顿号分隔：李四、赵六、王五">
+      </div>
+      <button class="btn btn-primary gated" onclick="runMakeTemplate()" style="background:#16a34a;">生成标准材料包</button>
+      <div class="tip">只生成新副本，不改动任何已有文件。生成位置在输出目录 →「标准材料包」。项目名里的特殊字符会自动替换成下划线；团队成员最多 10 人（与汇总表列数一致），超出的会明确提示。</div>
+      <div class="result" id="tplResult"></div>
+    </div>
+
+    <div class="card full" style="border-left:4px solid #8b5cf6;">
+      <div class="card-head"><span class="card-num" style="background:#8b5cf6;">⓪</span><h2>材料整理归一化（材料乱的时候先点这个）</h2></div>
+      <div class="desc">文件名没编号、类型混在一起、一个 zip 直接发群里？程序按<b>正文结构</b>判断每份是申报表 / 策划书 / 报告书，<b>已有汇总表时按它校准项目名、负责人、成员、电话</b>，统一编号分文件夹并给出对照表。文件夹里散落的 <b>.zip 会自动只读展开</b>，.rar 原样保留并在对照表「压缩包与告警」页列出交人工。<b>只复制，绝不动原件。</b></div>
+      <div class="row">
+        <label style="width:auto;"><input type="checkbox" id="byCollege" style="width:auto;"> 按学院分文件夹</label>
+        <span style="color:var(--muted);font-size:12px;">材料文件夹可以直接填 zip 路径</span>
+      </div>
+      <button class="btn btn-primary gated" onclick="runNormalize()" style="background:#8b5cf6;">开始整理（生成整齐副本）</button>
+      <div class="tip">低置信度的文件在对照表里标黄，请人工核对。整理完把"材料文件夹"改成结果里的整理目录，后面查重/脱敏就是整齐材料了。</div>
+      <div class="result" id="normResult"></div>
+    </div>
+
+    <div class="card full" style="border-left:4px solid #0ea5e9;">
+      <div class="card-head"><span class="card-num" style="background:#0ea5e9;">纸</span><h2>纸质核查清单 &amp; 编号对齐（收材料第一关）</h2></div>
+      <div class="desc">纸质申报表/策划书要人工核<b>盖章、签字、日期</b>并编号 —— 程序不替你判断，但会按电子材料<b>自动预填清单</b>（编号 / 项目 / 负责人 / 材料类型），核查列留空给你逐项填写；再把<b>纸质编号清单</b>与电子材料比对，列出缺材料、多材料、重号、断号。<b>只读，不动原件，秒级完成（不 OCR）。</b></div>
+      <div class="row">
+        <label style="width:100%;">纸质编号清单（仅「编号对照」需要；支持 001,002,003 或 001-013，也可在下一行填一个第一列为编号的 Excel 路径）</label>
+        <input type="text" id="paperNumbers" style="flex:1;" placeholder="如 001-013 或 001,002,005">
+      </div>
+      <div class="row">
+        <label>纸质编号表 Excel（可选）</label><input type="text" id="paperNumberFile" style="flex:1;" placeholder="留空则用上面填写的编号">
+      </div>
+      <div class="row">
+        <button class="btn btn-primary gated" onclick="runPaperChecklist()" style="background:#0ea5e9;">生成纸质核查清单（Excel）</button>
+        <button class="btn btn-ghost gated" onclick="runNumberCompare()">纸质 vs 电子 编号对照</button>
+      </div>
+      <div class="tip">清单里黄色列请人工填写，程序不会臆造「盖章齐全」结论；编号对照只报差异，不自动改名、不删文件。生成物在输出目录。</div>
+      <div class="result" id="paperResult"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-num">1</span><h2>汇总表：生成 / 核对</h2></div>
+      <div class="desc">按<b>正文结构</b>识别申报表和汇总表，文件名乱也能读。提取作品名称、负责人、电话、学院、指导教师、团队成员。<b>已有汇总表 → 只核对出差异报告；没有 → 生成后写回材料文件夹。</b></div>
+      <button class="btn btn-primary gated" onclick="runFillSummary()">检查 / 生成汇总表（写回材料文件夹）</button>
+      <div class="tip">原件永不覆盖。生成后汇总表放回材料文件夹，接着点②查重即可直接读到电话。核对报告存到输出目录。</div>
+      <div class="result" id="summaryResult"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-num">3</span><h2>隐私脱敏</h2></div>
+      <div class="desc">按<b>正文认定</b>脱敏策划书与报告书（论文、项目书等同样处理，申报表原样保留）。脱敏词从申报表/汇总表表格精确提取，<b>文件名不再是决定因素</b>；Word/PPT 用 XXX 替换，PDF/图片用白色文本框遮挡。<b>.zip 会自动只读展开</b>后一并审核，.rar 需人工解压；PPT 会清理文档属性作者，但<b>图片内文字无法自动遮挡，一律标「需人工核对」</b>。扫描件、无扩展名等读不出类型的材料会标低置信度并纳入脱敏；脱敏后自动核验残留，未支持格式与低置信度判定会明确列出，不静默跳过。</div>
+      <div class="row">
+        <label style="width:100%;">本次额外要遮挡的词（逗号分隔，可选）</label>
+        <input type="text" id="extra" style="flex:1;" placeholder="一般不用填，程序会自动识别人名">
+      </div>
+      <button class="btn btn-primary gated" onclick="runAnon()">开始脱敏</button>
+      <div class="tip">结果在 输出/已脱敏，原文件不动。老式 .doc 请先另存为 .docx。</div>
+      <div class="result" id="anonResult"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-num">4</span><h2>编号排序</h2></div>
+      <div class="desc">按文件名里的数字排序，统一重命名成 001、002、003……</div>
+      <div class="row">
+        <label>前缀</label><input type="text" id="prefix" value="挑战杯_" style="width:120px;">
+        <label>起始编号</label><input type="text" id="start" value="1" style="width:60px;">
+      </div>
+      <button class="btn btn-primary gated" onclick="runSort()">开始排序并复制重命名</button>
+      <div class="tip">结果复制到 输出/已排序，原文件保持不动。</div>
+      <div class="result" id="sortResult"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-num">5</span><h2>敏感词表设置</h2></div>
+      <div class="desc">教师、学院由你说了算；学生姓名、学号、电话等客观信息程序自动识别，不用手填。</div>
+      <button class="btn btn-primary gated" onclick="toggleConfigEditor()">展开/收起词表编辑区</button>
+      <button class="btn btn-ghost gated" onclick="autofillTerms()">🔍 自动识别学院/教师</button>
+      <button class="btn btn-ghost gated" onclick="loadConfig(false)">读取词表</button>
+      <button class="btn btn-ghost gated" onclick="saveConfig()">保存词表</button>
+      <div class="tip" style="color:#92400e;background:#fffbeb;border-left-color:#f59e0b;">
+        <b>编辑区里留下的词，就是本次真正用来脱敏的词。</b>输入文件夹后<span style="font-weight:700;">不会自动改词表</span>：请点"自动识别"把建议填入编辑区，逐条核对，误判的直接删掉；也可以手动补充。
+        删掉某个指导老师 → 脱敏时就不会再挡他。改完直接点"开始脱敏"即生效（不必先保存）；"保存词表"只是让下次打开还在。
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-num">2</span><h2>多报查重</h2></div>
+      <div class="desc">找出同时在多个项目里出现的同学，汇总电话生成通知名单。按<b>表头/数据内容</b>认汇总表，不靠“汇总”两个字；没有汇总表就按正文项目名归并申报表。</div>
+      <button class="btn btn-primary gated" onclick="runDedup()">开始查重并生成通知名单</button>
+      <div class="tip">判定：同一人出现在不同项目即多报。电话从申报表补录。若材料里没有汇总表会退化读申报表，建议先做①。</div>
+      <div class="result" id="dedupResult"></div>
+    </div>
+
+    <div class="card full" id="cfgEditorCard" style="display:none;">
+      <div class="card-head"><h2>词表编辑区</h2></div>
+      <div class="desc">方括号是分类标题不要删；每个词写一行。改完直接点"开始脱敏"就按这里的内容执行。<br>
+      <span style="color:#92400e;">说明：</span>上面四类词表（固定词/教师/学院/其他）会用于脱敏；<b>下面四条正则用于查重识别，不影响脱敏遮挡</b>（脱敏的电话/学号用固定规则兜底），一般不用改。</div>
+      <textarea id="cfgText" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <footer>挑战杯材料审核助手 · 本地运行版本</footer>
+</div>
+
+<div class="overlay" id="overlay"><div class="spinner"><div class="spin"></div><div id="overlayText">处理中，请稍候…</div></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+function stripQuotes(v) {
+  return String(v || '').trim().replace(/^[""'']+/, '').replace(/[""'']+$/, '').trim();
+}
+function folder() { return stripQuotes($('folder')?.value); }
+function outputDir() { return stripQuotes($('outputDir')?.value); }
+function operator() { return stripQuotes($('operator')?.value); }
+function requireOperator() {
+  if (!operator()) { alert('请先填写操作人姓名，未填写不能操作'); return false; }
+  return true;
+}
+let isBusy = false;
+function updateGates() {
+  const opReady = !!operator();
+  document.querySelectorAll('.gated').forEach(b => {
+    // 抽查按钮由 updateSpotButton 独立控制，这里不碰它，
+    // 否则 busy(false) 会把它错误解锁
+    if (b.id === 'spotBtn') return;
+    b.disabled = isBusy || !opReady || b.dataset.reviewLocked === '1';
+  });
+  updateBatchConfirmButton();
+}
+function updateBatchConfirmButton() {
+  const btn = $('batchConfirmBtn');
+  if (!btn) return;
+  const left = _reviewRows.filter(r => r.noRisk && !r.decided && !r.spot).length;
+  btn.dataset.reviewLocked = left ? '0' : '1';
+  btn.disabled = isBusy || !operator() || !left;
+  btn.textContent = left ? ('一键确认剩余无风险（'+left+' 份）') : '无风险文件已全部确认';
+}
+function busy(on, text) {
+  isBusy = !!on;
+  $('overlay').classList.toggle('show', isBusy);
+  if (text) $('overlayText').textContent = text;
+  updateGates();
+  updateSpotButton();
+}
+// 每个模块结果区的展开/收起状态（按 id 记忆，刷新页面重置）
+const _foldState = {};
+function toggleResult(id) {
+  const el = $(id);
+  if (!el) return;
+  const collapsed = el.classList.toggle('collapsed');
+  _foldState[id] = collapsed;
+  const btn = el.querySelector('.fold-btn');
+  if (btn) btn.textContent = collapsed ? '展开 ▼' : '收起 ▲';
+}
+function _resultSummary(html) {
+  const m = String(html).match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
+  const raw = m ? m[1] : String(html).replace(/<[^>]+>/g, ' ');
+  const text = raw.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  return text.slice(0, 90) || '结果';
+}
+function showResult(id, html, cls) {
+  const el = $(id);
+  // 每次跑出新结果都自动展开，避免上次折叠状态残留让人以为没出结果
+  const collapsed = false;
+  _foldState[id] = false;
+  el.innerHTML =
+    '<div class="result-head"><span class="result-summary">' + esc(_resultSummary(html)) + '</span>' +
+    '<button class="fold-btn" onclick="toggleResult(\'' + id + '\')">' +
+    (collapsed ? '展开 ▼' : '收起 ▲') + '</button></div>' +
+    '<div class="result-body">' + html + '</div>';
+  el.className = 'result show ' + (cls || '') + (collapsed ? ' collapsed' : '');
+  updateGates();
+}
+async function api(path, body) {
+  const opt = {};
+  if (body) {
+    const payload = Object.assign({}, body);
+    payload.operator = operator();
+    payload.output_dir = outputDir();
+    opt.method = 'POST';
+    opt.headers = {'Content-Type':'application/json'};
+    opt.body = JSON.stringify(payload);
+  }
+  let r;
+  try {
+    r = await fetch(path, opt);
+  } catch(e) {
+    throw new Error('连不上后台服务。请双击「一键启动.bat」重新启动，再刷新本页重试。');
+  }
+  return await r.json();
+}
+const _paths = [];
+const _reviewRows = [];
+let checkedNames = new Set();
+let activeName = '';
+let lastFileCount = null;
+function regPath(p) { _paths.push(p); return _paths.length - 1; }
+function regReview(out, rel, diff, risk, reasons) {
+  _reviewRows.push({out, rel, diff, risk, reasons, opened:false, diffOpened:false, decided:false, decision:'', spot:false, noRisk:false});
+  return _reviewRows.length - 1;
+}
+async function openPath(i) {
+  const d = await api('/api/open', {path:_paths[i]});
+  if (d.error) alert('打开失败：'+d.error);
+}
+function openFolder(i) { openPath(i); }
+async function openDirect(p) {
+  const d = await api('/api/open', {path:p});
+  if (d.error) alert('打开失败：'+d.error);
+}
+let lastOutputPath = '';
+async function openOutputDir() {
+  const p = outputDir() || lastOutputPath;
+  if (!p) { alert('还没有生成过结果，请先填输出目录或跑一次脱敏/查重'); return; }
+  await openDirect(p);
+}
+function updateReviewButtons(i) {
+  const r = _reviewRows[i];
+  // 高风险且确实有对照文件时，才要求先看对照；
+  // 对照未生成(r.diff 为空)时不锁死，否则用户永远无法确认
+  const needDiff = r.riskHigh && !!r.diff;
+  const can = r.opened && (!needDiff || r.diffOpened) && !r.decided;
+  ['okBtn'+i, 'noBtn'+i].forEach(id => {
+    const b = $(id);
+    if (b) { b.dataset.reviewLocked = can ? '0' : '1'; b.disabled = !can; }
+  });
+  // 打开/对照按钮也统一在这里管理：抽查复核时 decided 变回 false，
+  // 必须重新解锁，否则永远打不开 → 永远无法确认（整批卡死）
+  ['openBtn'+i, 'diffBtn'+i].forEach(id => {
+    const b = $(id);
+    if (b && !r.decided) { b.dataset.reviewLocked = '0'; b.disabled = false; }
+  });
+  const qb = $('quickBtn'+i);
+  if (qb && r.spot) { qb.dataset.reviewLocked = '1'; qb.disabled = true; }
+  const badge = $('reviewBadge'+i);
+  if (badge && !r.decided) {
+    if (r.opened && (!needDiff || r.diffOpened)) {
+      badge.innerHTML = '<span class="graded-badge" style="background:#dbeafe;color:#1e40af;">已查看待确认</span>';
+    } else if (r.opened) {
+      badge.innerHTML = '<span class="graded-badge" style="background:#fee2e2;color:#991b1b;">高风险：再看差异对照</span>';
+    }
+  }
+  updateGates();
+  updateSpotButton();
+}
+async function openReview(i) {
+  const r = _reviewRows[i];
+  const d = await api('/api/open', {path:r.out});
+  if (d.error) { alert('打开失败：'+d.error); return; }
+  if (d.reviewed) {
+    r.opened = true;
+    const openBtn = $('openBtn'+i);
+    if (openBtn) openBtn.textContent = '已查看';
+  }
+  updateReviewButtons(i);
+}
+async function openDiff(i) {
+  const r = _reviewRows[i];
+  if (!r.diff) { alert('差异对照未生成'); return; }
+  const d = await api('/api/open', {path:r.diff, purpose:'diff'});
+  if (d.error) { alert('打开差异对照失败：'+d.error); return; }
+  if (d.diff_reviewed) {
+    r.diffOpened = true;
+    const b = $('diffBtn'+i);
+    if (b) b.textContent = '对照已看';
+  }
+  updateReviewButtons(i);
+}
+async function decide(i, action) {
+  const r = _reviewRows[i];
+  const d = await api('/api/anonymize_decision', {action:action, out:r.out, rel:r.rel});
+  if (d.error) { alert('操作失败：'+d.error); return; }
+  r.decided = true;
+  r.decision = action;
+  ['openBtn'+i, 'diffBtn'+i, 'okBtn'+i, 'noBtn'+i, 'quickBtn'+i].forEach(id => {
+    const b = $(id);
+    if (b) { b.disabled = true; b.dataset.reviewLocked = '1'; }
+  });
+  const badge = $('reviewBadge'+i);
+  if (badge) {
+    if (action === '确认') {
+      badge.innerHTML = r.spot
+        ? '<span class="graded-badge" style="background:#dcfce7;color:#166534;">抽查复核通过</span>'
+        : '<span class="graded-badge" style="background:#dcfce7;color:#166534;">已确认保留</span>';
+    } else {
+      badge.innerHTML = '<span class="graded-badge" style="background:#f1f5f9;color:#475569;">已忽略·保持原样</span>';
+    }
+  }
+  updateGates();
+  updateSpotButton();
+}
+async function batchConfirmNoRisk(i) {
+  if (!requireOperator()) return;
+  const payload = (typeof i === 'number' && _reviewRows[i]) ? {out:_reviewRows[i].out} : {};
+  const d = await api('/api/anonymize_batch_confirm', payload);
+  if (d.error) { alert('一键确认失败：'+d.error); return; }
+  d.confirmed.forEach(c => {
+    const j = _reviewRows.findIndex(r => r.out === c.out);
+    if (j < 0) return;
+    const r = _reviewRows[j];
+    r.decided = true; r.decision = '确认'; r.noRisk = true;
+    ['openBtn'+j, 'diffBtn'+j, 'okBtn'+j, 'noBtn'+j, 'quickBtn'+j].forEach(id => {
+      const b = $(id);
+      if (b) { b.disabled = true; b.dataset.reviewLocked = '1'; }
+    });
+    const badge = $('reviewBadge'+j);
+    if (badge) badge.innerHTML = '<span class="graded-badge badge-done">已一键确认</span>';
+  });
+  updateGates();
+  updateSpotButton();
+  alert(d.count ? ('已一键确认 '+d.count+' 份无风险策划书，操作人 '+d.operator+' 已记入不可篡改日志。')
+                : '没有待确认的无风险文件。');
+}
+function updateSpotButton() {
+  const btn = $('spotBtn');
+  if (!btn) return;
+  const all = _reviewRows.length > 0 && _reviewRows.every(r => r.decided);
+  btn.disabled = isBusy || !operator() || !all;
+  const tip = $('spotTip');
+  if (tip) tip.textContent = all ? '全部已处理，可随机抽查（约 10%，至少 1 份）。' : '全部确认/忽略后才能随机抽查。';
+}
+async function runRandomAudit() {
+  if (!requireOperator()) return;
+  const d = await api('/api/random_audit', {});
+  if (d.error) { alert('抽查失败：'+d.error); return; }
+  d.picked.forEach(p => {
+    const i = _reviewRows.findIndex(r => r.out === p.out);
+    if (i < 0) return;
+    const r = _reviewRows[i];
+    r.decided = false; r.decision = ''; r.spot = true;
+    r.opened = false; r.diffOpened = false;
+    const ob = $('openBtn'+i); if (ob) ob.textContent = '打开';
+    const db = $('diffBtn'+i); if (db) db.textContent = '对照';
+    const badge = $('reviewBadge'+i);
+    if (badge) badge.innerHTML = '<span class="graded-badge" style="background:#fef3c7;color:#92400e;">抽查待复核</span>';
+    updateReviewButtons(i);
+  });
+  alert('已随机抽取 '+d.picked.length+' 份（约 10%），请重新打开并确认。');
+}
+async function verifyAudit() {
+  const d = await api('/api/audit_verify', {});
+  if (d.error) { alert('校验失败：'+d.error); return; }
+  const msg = '操作日志共 '+d.count+' 条，哈希链校验'+(d.ok?'通过':'失败')+'。\n位置：'+d.path;
+  alert(msg);
+  const o = await api('/api/open', {path:d.path});
+  if (o.error) alert('日志打开失败：'+o.error);
+}
+async function locate(name) {
+  if (!requireOperator()) return;
+  try {
+    const d = await api('/api/locate', {folder:folder(), name:name});
+    if (d.error) { alert('定位失败：'+d.error); return; }
+    checkedNames.add(name);
+    activeName = name;
+    document.querySelectorAll('.name-link').forEach(el => {
+      const n = el.dataset.name || '';
+      el.classList.toggle('checked', checkedNames.has(n) && n !== activeName);
+      el.classList.toggle('active', n === activeName);
+    });
+    const tip = document.getElementById('locateTip');
+    if (tip) {
+      tip.innerHTML = '已累计高亮 <b>'+d.highlighted+'</b> 人。当前「'+esc(name)+'」为红色（'+d.hits+' 处），之前点过的保持黄色；可继续点同一人。';
+      tip.style.display = 'block';
+    }
+  } catch(e) { alert('定位失败：'+e); }
+}
+async function resetLocate() {
+  if (!requireOperator()) return;
+  try {
+    const d = await api('/api/locate_reset', {folder:folder()});
+    if (d.error) { alert('清除失败：'+d.error); return; }
+    checkedNames.clear();
+    activeName = '';
+    document.querySelectorAll('.name-link').forEach(el => el.classList.remove('checked','active'));
+    const tip = document.getElementById('locateTip');
+    if (tip) { tip.textContent = '已清除累计高亮，下次点击重新开始。'; tip.style.display = 'block'; }
+  } catch(e) { alert('清除失败：'+e); }
+}
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function pathWithBtn(p, label) {
+  const i = regPath(p);
+  return '<span class="path">' + esc(p) + '</span> <button class="open-btn gated" onclick="openPath(' + i + ')">' + (label || '打开') + '</button>';
+}
+
+async function runMakeTemplate() {
+  if (!requireOperator()) return;
+  const project = ($('tplProject').value || '').trim();
+  if (!project) { alert('请先填写作品名称'); $('tplProject').focus(); return; }
+  busy(true, '正在生成标准材料包…');
+  try {
+    const d = await api('/api/make_template', {
+      number: ($('tplNumber').value || '').trim(),
+      project: project,
+      head: ($('tplHead').value || '').trim(),
+      phone: ($('tplPhone').value || '').trim(),
+      college: ($('tplCollege').value || '').trim(),
+      teacher: ($('tplTeacher').value || '').trim(),
+      members: ($('tplMembers').value || '').trim(),
+    });
+    if (d.error) { showResult('tplResult', '<h3>出错</h3>' + esc(d.error), 'error'); return; }
+    let html = '<h3>标准材料包已生成</h3>作品：<b>' + esc(project) + '</b>　负责人：' + esc(d.info.head || '—');
+    html += '<p style="margin:6px 0;color:#166534;">文件名已按「编号_项目名_申报表/策划书」标准化，字段名与本工具一致，交回来后可直接查重、脱敏、生成汇总表。</p>';
+    const overflow = d.member_overflow || [];
+    if (overflow.length) {
+      html += '<p style="margin:6px 0;color:#b91c1c;font-weight:600;">有 '+overflow.length+' 位成员超出汇总表 10 列未写入模板：'+esc(overflow.join('、'))+'。请删减到 10 人以内，或生成后手动补进汇总表。</p>';
+    }
+    html += '<table><tr><th>文件</th><th>说明</th></tr>';
+    html += '<tr><td>' + esc(d.names[0]) + '</td><td>信息表：填作品名称、负责人、电话、学院、教师、成员</td></tr>';
+    html += '<tr><td>' + esc(d.names[1]) + '</td><td>策划书：五个标准章节，正文留空给同学写</td></tr>';
+    html += '<tr><td>填写说明.txt</td><td>命名规则与提交要求</td></tr>';
+    html += '</table>';
+    html += '<p style="margin-top:10px;">材料包文件夹：</p>' + pathWithBtn(d.dir, '打开');
+    html += '<p style="margin-top:6px;">可直接发给同学的压缩包：</p>' + pathWithBtn(d.zip, '打开');
+    showResult('tplResult', html, 'ok');
+  } catch(e) { showResult('tplResult', '<h3>出错</h3>' + esc(e.message || e), 'error'); }
+  finally { busy(false); }
+}
+
+async function loadList() {
+  if (!requireOperator()) return;
+  if (!folder()) { alert('请先填写材料文件夹路径'); return; }
+  try {
+    const d = await api('/api/list', {folder:folder()});
+    lastFileCount = d.count;
+    $('fileInfo').textContent = '共找到 ' + d.count + ' 份可处理材料（Word / PDF / PPT / 图片 / Excel）';
+    $('fileInfo').className = 'ok';
+  } catch(e) {
+    $('fileInfo').textContent = (e && e.message && e.message.indexOf('连不上后台')===0)
+      ? e.message
+      : '读取失败：' + (e.message || e) + '　（若刚重启过服务，请按 F5 刷新页面）';
+  }
+}
+
+async function runNormalize() {
+  if (!requireOperator()) return;
+  if (!folder()) { alert('请先填写材料文件夹路径（也可以是 zip 文件）'); return; }
+  busy(true, '正在读取正文、识别类型并整理…材料多时请稍候');
+  try {
+    const d = await api('/api/normalize', {folder:folder(), by_college: $('byCollege')?.checked || false});
+    if (d.error) { showResult('normResult','<h3>出错</h3>'+esc(d.error),'error'); return; }
+    let html = '<h3>整理完成</h3>共整理 <b>' + d.items.length + '</b> 份材料，<b>' + d.projects +
+      '</b> 个项目' + (d.extracted ? '（已自动解压 zip）' : '') + '。';
+    if (d.unclear) html += '<p style="margin:6px 0;color:#b45309;font-weight:600;">其中 ' + d.unclear +
+      ' 份是低置信度（正文没写清类型），已在对照表标黄，请人工核对。</p>';
+    if (d.expanded) html += '<p style="margin:6px 0;color:#166534;">已从 ' + d.expanded +
+      ' 个压缩包展开材料并一并整理；对照表里另有「压缩包与告警」页。</p>';
+    if (d.calibrated) html += '<p style="margin:6px 0;color:#166534;">有 ' + d.calibrated +
+      ' 份材料的项目名 / 负责人按主汇总表校准，不再从正文句子里猜。</p>';
+    if (d.pack_warnings && d.pack_warnings.length) html +=
+      '<p style="margin:6px 0;color:#b91c1c;font-weight:600;">需人工处理：<br>' +
+      d.pack_warnings.map(w => esc(w)).join('<br>') + '</p>';
+    html += '<p style="margin:6px 0;color:#166534;">原件一个字没动，全部是副本。对照表里能看到每份文件的原文件名、判定类型、项目名、负责人和整理后的位置。</p>';
+    const counts = {};
+    d.items.forEach(i => counts[i['类型']] = (counts[i['类型']]||0)+1);
+    html += '<p style="margin:6px 0;color:var(--muted);font-size:12px;">类型分布：' +
+      Object.keys(counts).map(k=>esc(k)+' '+counts[k]).join('、') + '</p>';
+    html += '<table><tr><th>判定类型</th><th>置信度</th><th>项目名</th><th>负责人</th><th>原文件名</th></tr>';
+    d.items.forEach(i => {
+      const low = i['置信度']==='低' ? ' style="background:#fef3c7;"' : '';
+      html += '<tr'+low+'><td>'+esc(i['类型'])+'</td><td>'+esc(i['置信度'])+
+        '</td><td>'+esc(i['项目']||'—')+'</td><td>'+esc(i['负责人']||'—')+
+        '</td><td>'+esc(i['原文件名'])+'</td></tr>';
+    });
+    html += '</table>';
+    html += '<p style="margin-top:10px;"><b>整理目录：</b>' + pathWithBtn(d.dir,'打开整理目录') + '</p>';
+    html += '<p><b>对照表：</b>' + pathWithBtn(d.report,'打开对照表') + '</p>';
+    html += '<p style="margin-top:10px;padding:10px;background:#f5f3ff;border-radius:8px;color:#5b21b6;">下一步：把上面的<b>整理目录</b>路径填进「材料文件夹」，再点①生成汇总表 / ②查重 / ③脱敏。</p>';
+    showResult('normResult', html, 'ok');
+  } catch(e) { showResult('normResult','<h3>出错</h3>'+esc(e.message||e),'error'); }
+  finally { busy(false); }
+}
+
+async function runDedup() {
+  if (!requireOperator()) return;
+  if (!folder()) { alert('请先填写材料文件夹路径'); return; }
+  checkedNames.clear();
+  activeName = '';
+  busy(true, '正在查重，材料多时请稍候…');
+  try {
+    const d = await api('/api/dedup', {folder:folder()});
+    if (d.error) { showResult('dedupResult','<h3>出错</h3>'+esc(d.error),'error'); return; }
+    let html = '<h3>查重完成</h3>共读取 ' + d.total + ' 个项目，发现 <b>' + d.dups + '</b> 人多报。';
+    const warns = (d.warnings && d.warnings.length) ? d.warnings : (d.warning ? [d.warning] : []);
+    if (warns.length) {
+      html += '<div style="margin:6px 0;padding:8px 10px;background:#fef2f2;border-left:3px solid #dc2626;border-radius:0 6px 6px 0;font-size:12px;color:#b91c1c;">'
+            + '<b>⚠ 本次有 '+warns.length+' 条提示，核对后再通知同学：</b><br>';
+      warns.forEach(w => { html += '· '+esc(w)+'<br>'; });
+      html += '</div>';
+    }
+    const cov = d.coverage || {}, un = cov['未纳入处理'] || {};
+    if (un['总数']) {
+      html += '<p style="margin:6px 0;color:#92400e;font-size:12px;">本次扫描 '+(cov['扫描文件总数']||0)
+            +' 个文件，其中 <b>'+un['总数']+'</b> 个未支持格式未纳入处理（'
+            +esc(Object.keys(un['按格式']||{}).join('、'))+'）：'
+            +esc((un['文件']||[]).slice(0,8).join('、'))+((un['文件']||[]).length>8?' 等':'')
+            +'。如其中有需审核材料，请人工处理。</p>';
+    }
+    if ((d.suspect_same_project||[]).length) {
+      html += '<p style="margin:6px 0;color:#92400e;font-size:12px;">疑似同一项目被拆成多条（仅提示，未自动合并）：'
+            + d.suspect_same_project.map(g=>esc(g.join(' / '))).join('；') + '</p>';
+    }
+    html += d.summary
+      ? '<p style="margin:6px 0;color:#166534;font-size:12px;">本次读取汇总表：'+esc(d.summary)+'</p>'
+      : '<p style="margin:6px 0;color:#b91c1c;font-size:12px;font-weight:600;">未找到汇总表，已退化读申报表（电话可能不全）。建议先做①生成汇总表。</p>';
+    html += '<p style="margin:6px 0;color:var(--muted);font-size:12px;">点姓名可在汇总表里高亮定位，人工复核。可连续点多人，当前红色、之前黄色。</p>';
+    html += '<div id="locateTip" style="display:none;margin:6px 0;padding:6px 10px;background:#fef9c3;border-radius:6px;font-size:12px;color:#854d0e;"></div>';
+    html += '<div style="margin:6px 0;"><button class="btn btn-ghost btn-sm gated" onclick="resetLocate()">清除累计高亮</button></div>';
+    if (d.dups > 0) {
+      html += '<table><tr><th>姓名</th><th>电话</th><th>项目数</th><th>涉及项目</th></tr>';
+      d.details.forEach(x => {
+        const nm = esc(x.name);
+        html += '<tr><td class="name-cell"><span class="name-link" data-name="'+nm+'" onclick="locate(this.dataset.name)" title="点击在汇总表高亮">'+esc(x.name)+'</span></td>'
+              + '<td>'+esc(x.phone)+'</td><td>'+x.count+'</td><td>'
+              + x.files.map(f=>esc(f)).join('<br>') + '</td></tr>';
+      });
+      html += '</table>';
+    }
+    html += '<p style="margin-top:10px;">通知名单已导出：</p>' + pathWithBtn(d.report, '打开名单');
+    showResult('dedupResult', html, 'ok');
+  } catch(e) { showResult('dedupResult','<h3>出错</h3>'+esc(e),'error'); }
+  finally { busy(false); }
+}
+
+async function runPaperChecklist() {
+  if (!requireOperator()) return;
+  if (!folder()) { alert('请先填写材料文件夹路径'); return; }
+  busy(true, '正在生成纸质核查清单…');
+  try {
+    const d = await api('/api/paper_checklist', {folder:folder()});
+    if (d.error) { showResult('paperResult','<h3>出错</h3>'+esc(d.error),'error'); return; }
+    let html = '<h3>纸质核查清单已生成</h3>共 <b>'+d.rows+'</b> 行（'+d.projects+' 个已编号项目，'+d.missing_number+' 份材料缺编号）。'
+      + '<p style="margin:6px 0;color:#92400e;">盖章 / 签字 / 日期 / 结论等列<b>全部留空</b>，请人工逐份核对填写；程序不替你判断纸质材料是否合规。</p>';
+    if (d.missing_number) html += '<p style="color:#b91c1c;">有 '+d.missing_number+' 份电子材料没有编号，清单里已标红，请先核对纸质编号。</p>';
+    html += pathWithBtn(d.path, '打开纸质核查清单');
+    showResult('paperResult', html, 'ok');
+  } catch(e) { showResult('paperResult','<h3>出错</h3>'+esc(e),'error'); }
+  finally { busy(false); }
+}
+
+async function runNumberCompare() {
+  if (!requireOperator()) return;
+  if (!folder()) { alert('请先填写材料文件夹路径'); return; }
+  busy(true, '正在对照纸质编号与电子材料…');
+  try {
+    const d = await api('/api/number_compare', {
+      folder: folder(),
+      numbers: $('paperNumbers').value,
+      paper_file: $('paperNumberFile').value.trim()
+    });
+    if (d.error) { showResult('paperResult','<h3>出错</h3>'+esc(d.error),'error'); return; }
+    let html = '<h3>编号对照完成</h3>纸质编号 '+d['纸质编号数']+' 个，电子材料编号 '+d['电子编号数']+' 个。';
+    const miss = d['缺失电子材料']||[], extra = d['多余电子材料']||[],
+          dup = d['重号']||[], gaps = d['断号']||[], nonum = d['无编号材料']||[];
+    const bad = miss.length + extra.length + dup.length + gaps.length + nonum.length;
+    if (!bad) html += '<p style="color:#166534;font-weight:600;">未发现差异，纸质与电子编号一致。</p>';
+    else {
+      if (miss.length) html += '<p style="color:#b91c1c;">⚠ 纸质有、电子缺（'+miss.length+'）：'+esc(miss.join('、'))+'</p>';
+      if (extra.length) html += '<p style="color:#b91c1c;">⚠ 电子有、纸质无（'+extra.length+'）：'+esc(extra.join('、'))+'</p>';
+      if (dup.length) html += '<p style="color:#b91c1c;">⚠ 同一编号对应多个项目：'+dup.map(x=>esc(x['编号']+' → '+x['项目'].join(' / '))).join('；')+'</p>';
+      if (gaps.length) html += '<p style="color:#92400e;">编号区间内有断号（'+gaps.length+'）：'+esc(gaps.join('、'))+'</p>';
+      if (nonum.length) html += '<p style="color:#92400e;">无编号电子材料（'+nonum.length+'）：'+esc(nonum.slice(0,8).join('、'))+(nonum.length>8?' 等':'')+'</p>';
+    }
+    if (d.path) html += pathWithBtn(d.path, '打开编号对照表');
+    showResult('paperResult', html, 'ok');
+  } catch(e) { showResult('paperResult','<h3>出错</h3>'+esc(e),'error'); }
+  finally { busy(false); }
+}
+
+async function runFillSummary() {
+  if (!requireOperator()) return;
+  if (!folder()) { alert('请先填写材料文件夹路径'); return; }
+  busy(true, '正在读取申报表…');
+  try {
+    const d = await api('/api/fill_summary', {folder:folder()});
+    if (d.error) { showResult('summaryResult','<h3>出错</h3>'+esc(d.error),'error'); return; }
+    let html = '';
+    if (d.mode === 'check') {
+      const r = d.result || {};
+      html = '<h3>核对完成：已有汇总表未改动</h3>'
+        + '<p style="margin:6px 0;">读取 <b>'+d.count+'</b> 份申报表，对照汇总表 <b>'+(r.summary_count||0)+'</b> 行，发现 <b style="color:#b91c1c;">'+d.issue_count+'</b> 处问题。</p>'
+        + '<p style="margin:6px 0;color:#64748b;font-size:12px;">被核对的汇总表：'+esc(d.summary)+'</p>';
+      if (r.error) html += '<p style="margin:6px 0;color:#b91c1c;font-weight:600;">'+esc(r.error)+'</p>';
+      html += '<table><tr><th>作品名称</th><th>状态</th><th>差异</th><th>来源申报表</th></tr>';
+      (r.rows||[]).forEach(row => {
+        const diffs = (row['差异']||[]).map(x => esc(x['字段']) + (x['说明'] ? '（'+esc(x['说明'])+'）' : '')).join('、') || '—';
+        const color = row['状态'] === '一致' ? '#166534' : '#b91c1c';
+        html += '<tr><td>'+esc(row['项目'])+'</td><td style="color:'+color+';font-weight:600;">'+esc(row['状态'])+'</td><td>'+diffs+'</td><td>'+esc(row['来源'])+'</td></tr>';
+      });
+      (r.extra||[]).forEach(n => {
+        html += '<tr><td>'+esc(n)+'</td><td style="color:#b91c1c;font-weight:600;">汇总表多出</td><td>申报表里没有对应项目</td><td>—</td></tr>';
+      });
+      html += '</table>';
+      if (r.report) html += '<p style="margin-top:10px;">差异报告（问题行已标红）：</p>'+pathWithBtn(r.report,'打开核对报告');
+      html += '<p style="margin:8px 0;color:#166534;">核对无误后点②「开始查重」；要改汇总表就自己编辑原件，再来核对一次。</p>';
+    } else {
+      html = '<h3>汇总表已生成并写回材料文件夹</h3>共读取 <b>'+d.count+'</b> 份申报表。';
+      if (d.fallback) html += '<p style="margin:6px 0;color:#b91c1c;font-weight:600;">'+esc(d.fallback)+'；已改存到输出目录，请手动放回材料文件夹后再查重。</p>';
+      else html += '<p style="margin:6px 0;color:#166534;">已放回材料文件夹，现在可以直接点②「开始查重」。</p>';
+      const badForms = (d.forms||[]).filter(f => f.error).length;
+      if (badForms) html += '<p style="margin:6px 0;color:#b91c1c;font-weight:600;">有 '+badForms+' 份申报表读取失败，已在表中标出，请人工补填。</p>';
+      const overflow = d.overflow || [];
+      if (overflow.length) {
+        html += '<p style="margin:6px 0;color:#b91c1c;font-weight:600;">有 '+overflow.length+' 份申报表的成员超出汇总表列数，多余成员未写入 Excel：</p>';
+        overflow.forEach(o => {
+          html += '<div style="color:#b91c1c;font-size:12px;margin:2px 0;">· '+esc(o['项目'] || o['来源'])+'：'+esc((o['未写入成员'] || []).join('、'))+'（请手动补进汇总表）</div>';
+        });
+      }
+      html += '<table><tr><th>作品名称</th><th>负责人</th><th>电话</th><th>团队成员</th><th>来源申报表</th><th>备注</th></tr>';
+      (d.forms||[]).forEach(f => {
+        const note = f.error ? '<span style="color:#b91c1c;">'+esc(f.error)+'</span>' : '';
+        const mem = (f.members || []).join('、') || '—';
+        html += '<tr><td>'+esc(f['项目'])+'</td><td>'+esc(f['负责人'])+'</td><td>'+esc(f['电话'] || '—')+'</td><td>'+esc(mem)+'</td><td>'+esc(f['来源'])+'</td><td>'+note+'</td></tr>';
+      });
+      html += '</table>';
+      html += '<p style="margin-top:10px;">汇总表文件：</p>'+pathWithBtn(d.out,'打开汇总表');
+      html += '<p style="margin-top:8px;"><button class="btn btn-primary btn-sm gated" onclick="runDedup()">生成好了，直接查重 →</button></p>';
+    }
+    const rejected = d.rejected || [];
+    if (rejected.length) {
+      html += '<p style="margin:8px 0;color:#b91c1c;font-weight:600;">有 ' + rejected.length +
+        ' 份疑似申报表被拦下（字段疑似正文碎片或类型低置信），未写进汇总表，请人工确认：</p>';
+      html += '<table><tr><th>文件</th><th>原因</th></tr>';
+      rejected.forEach(r => {
+        html += '<tr><td>' + esc(r['文件']) + '</td><td>' + esc(r['原因']) + '</td></tr>';
+      });
+      html += '</table>';
+    }
+    showResult('summaryResult', html, 'ok');
+  } catch(e) { showResult('summaryResult','<h3>出错</h3>'+esc(e),'error'); }
+  finally { busy(false); }
+}
+
+async function runAnon() {
+  if (!requireOperator()) return;
+  if (!folder()) { alert('请先填写材料文件夹路径'); return; }
+  // 每批结果都从零开始，否则上一批未确认的行会让抽查/批量确认永久卡住
+  _reviewRows.length = 0;
+  _paths.length = 0;
+  checkedNames.clear();
+  activeName = '';
+  busy(true, '正在脱敏，图片 OCR 较慢请耐心…');
+  try {
+    const d = await api('/api/anonymize', {folder:folder(), extra:$('extra').value, config:parseCfgEditor()});
+    if (d.error) { showResult('anonResult','<h3>出错</h3>'+esc(d.error),'error'); return; }
+    let html = '<h3>脱敏完成</h3>成功 '+d.done+' 份，失败 '+d.failed+' 份，跳过 '+d.skipped+' 份（申报表等非脱敏材料）。';
+    const aw = [];
+    if (d.warning) aw.push(d.warning);
+    if ((d.low_confidence||[]).length) {
+      aw.push('类型判定置信度偏低的 '+d.low_confidence.length+' 份：'
+        + d.low_confidence.map(x=>x.file+'→'+x['判定']+'('+x['置信度']+')').join('、'));
+    }
+    if (aw.length) {
+      html += '<div style="margin:6px 0;padding:8px 10px;background:#fef2f2;border-left:3px solid #dc2626;border-radius:0 6px 6px 0;font-size:12px;color:#b91c1c;">';
+      aw.forEach(w=>{ html += '⚠ '+esc(w)+'<br>'; });
+      html += '</div>';
+    }
+    const ac = d.coverage || {}, au = ac['未纳入处理'] || {};
+    if (au['总数']) {
+      html += '<p style="margin:6px 0;color:#92400e;font-size:12px;">本次扫描 '+(ac['扫描文件总数']||0)
+            +' 个文件，<b>'+au['总数']+'</b> 个未支持格式（'+esc(Object.keys(au['按格式']||{}).join('、'))
+            +'）未纳入处理：'+esc((au['文件']||[]).slice(0,8).join('、'))+((au['文件']||[]).length>8?' 等':'')
+            +'。请确认其中没有需要脱敏的材料。</p>';
+    }
+    html += '<p style="margin-top:6px;color:#64748b;">客观信息自动识别：学生姓名 '+d.auth_counts['姓名']+'、学号 '+d.auth_counts['学号']+'、电话 '+d.auth_counts['电话']+'、专业 '+d.auth_counts['专业班级']+'。</p>';
+    const usedT = (d.used_words && d.used_words['指导老师姓名']) || [];
+    const usedC = (d.used_words && d.used_words['学院名称']) || [];
+    html += '<div style="margin-top:6px;padding:8px 10px;background:#fffbeb;border-left:3px solid #f59e0b;border-radius:0 6px 6px 0;font-size:12px;">'
+          + '<b>本次按你的词表执行</b>（改编辑区后重新脱敏即更新）：<br>'
+          + '指导教师 '+usedT.length+' 个：'+(usedT.length?esc(usedT.join('、')):'<span style="color:#b91c1c;">无（已清空，本次不遮挡任何指导教师）</span>')+'<br>'
+          + '学院 '+usedC.length+' 个：'+(usedC.length?esc(usedC.join('、')):'<span style="color:#b91c1c;">无（已清空，本次不遮挡学院）</span>')
+          + '</div>';
+    const highCount = d.results.filter(x => x.risk === '高').length;
+    const lowCount = d.results.filter(x => x.risk === '低').length;
+    const noRiskCount = d.results.filter(x => x.no_risk).length;
+    html += '<p style="margin-top:6px;color:#16a34a;font-weight:600;">自动核验通过 '+d.verified+' 份，残留可疑 '+(d.suspicious?d.suspicious.length:0)+' 份。</p>';
+    const overCount = d.over_all ? d.over_all.length : 0;
+    html += '<p style="margin-top:4px;color:'+(overCount?'#b91c1c':'#16a34a')+';font-weight:600;">反向自检（查错挡）：疑似过度脱敏 '+overCount+' 份'+(overCount?'，这些文件已标高风险，务必看差异对照':'，未发现项目名/标题被误挡')+'。</p>';
+    if (overCount) {
+      html += '<div style="margin:6px 0;padding:8px 10px;background:#fef2f2;border-left:3px solid #dc2626;border-radius:0 6px 6px 0;font-size:12px;">';
+      d.over_all.forEach(x => { html += '<div><b>'+esc(x.file)+'</b>：'+x.items.map(esc).join('；')+'</div>'; });
+      html += '</div>';
+    }
+    html += '<div class="summary-grid">'
+          + '<div class="summary-item"><b style="color:#991b1b;">'+highCount+'</b><span>高风险 · 必看对照</span></div>'
+          + '<div class="summary-item"><b style="color:#1e40af;">'+lowCount+'</b><span>低风险 · 已精确脱敏</span></div>'
+          + '<div class="summary-item"><b>'+noRiskCount+'</b><span>无风险 · 无需脱敏</span></div>'
+          + '<div class="summary-item"><b style="color:#475569;">'+d.skipped+'</b><span>跳过 · 非脱敏材料</span></div>'
+          + '</div>';
+    if (noRiskCount) {
+      html += '<div class="nr-panel"><div class="nr-text"><b>有 '+noRiskCount+' 份策划书程序核查通过、无需脱敏</b><br>'
+            + '已标「无风险」：未命中任何需脱敏词，正向与反向自检均通过。可直接一键确认，操作人仍会逐份记入不可篡改日志。</div>'
+            + '<button class="btn btn-success btn-sm gated" id="batchConfirmBtn" onclick="batchConfirmNoRisk()">一键确认全部无风险（'+noRiskCount+' 份）</button></div>';
+    }
+    html += '<p style="margin-top:6px;color:#64748b;">策划书封面仅遮挡指导教师、正文严格脱敏；申报表不脱敏。PPT 只处理文字层与文档属性，图片内文字需人工核对；无风险判定仅对 Word 生效，PDF/PPT/图片仍按高风险处理。</p>';
+    if (d.snapshot) html += '<p style="margin-top:8px;">规则快照（本次词表+哈希，可还原）：</p>' + pathWithBtn(d.snapshot, '打开规则快照');
+    if (d.suspicious && d.suspicious.length) {
+      html += '<div style="margin-top:8px;padding:8px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#b91c1c;">';
+      html += '<b>以下文件仍有残留，建议人工看一下：</b><br>';
+      d.suspicious.forEach(s => { html += '· '+esc(s.file)+'：'+esc(s.residuals.join('、'))+'<br>'; });
+      html += '</div>';
+    }
+    lastOutputPath = d.out || '';
+    html += '<p style="margin-top:8px;">输出目录：</p>' + pathWithBtn(d.out, '打开文件夹');
+    html += '<div style="margin:10px 0;padding:8px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;">'
+         + '<button class="btn btn-primary btn-sm gated" id="spotBtn" disabled onclick="runRandomAudit()">随机抽查（约 10%）</button> '
+         + '<span id="spotTip" style="font-size:12px;color:#64748b;margin-left:8px;">全部确认/忽略后才能随机抽查，不足 10 份时至少抽 1 份。</span></div>';
+    const good = d.results.filter(x => x.out && (x.status.includes('已脱敏') || x.no_risk));
+    if (good.length) {
+      html += '<p style="margin-top:12px;font-weight:600;">逐个打开核对（'+good.length+' 份）：</p>';
+      html += '<p style="margin:4px 0 8px;color:#92400e;font-size:12px;">先点“打开”看脱敏文件；高风险文件还要点“对照”看差异。两步都完成，确认/忽略才解锁。标「无风险」的可用上方一键确认。选“忽略”会把脱敏副本移到 已忽略/，原文件始终不动。</p>';
+      html += '<div class="file-list">';
+      good.forEach(x => {
+        const base = (x.verified
+          ? '<span class="graded-badge badge-safe">已核验</span>'
+          : '<span class="graded-badge badge-high">有残留</span>');
+        const risk = (x.risk === '无风险'
+          ? '<span class="graded-badge badge-safe">无风险</span>'
+          : x.risk === '高'
+            ? '<span class="graded-badge badge-high">高风险</span>'
+            : '<span class="graded-badge badge-low">低风险</span>');
+        const badge = base + risk;
+        const i = regReview(x.out, x.rel, x.diff, x.risk, x.risk_reasons);
+        _reviewRows[i].riskHigh = (x.risk === '高');
+        _reviewRows[i].noRisk = !!x.no_risk;
+        const reasonTip = esc((x.risk_reasons || []).join('；'));
+        html += '<div class="file-item" id="reviewRow'+i+'"><span class="fn" title="'+reasonTip+'">'+esc(x.rel)+' <span id="reviewBadge'+i+'">'+badge+'</span></span>'
+              + '<span class="actions">'
+              + '<button class="open-btn sm gated" id="openBtn'+i+'" onclick="openReview('+i+')">打开</button>'
+              + '<button class="open-btn sm gated" id="diffBtn'+i+'" onclick="openDiff('+i+')" title="脱敏前后并排对照">'+(x.risk === '高' ? '对照(必看)' : x.no_risk ? '对照(可选)' : '对照')+'</button>'
+              + (x.no_risk ? '<button class="open-btn sm quick gated" id="quickBtn'+i+'" onclick="batchConfirmNoRisk('+i+')" title="无需打开，直接确认这份无风险文件">一键确认</button>' : '')
+              + '<button class="open-btn sm gated decision-btn" id="okBtn'+i+'" data-review-locked="1" disabled onclick="decide('+i+',\'确认\')">确认</button>'
+              + '<button class="open-btn sm gated decision-btn ignore" id="noBtn'+i+'" data-review-locked="1" disabled onclick="decide('+i+',\'忽略\')">忽略</button>'
+              + '</span></div>';
+      });
+      html += '</div>';
+    }
+    const bad = d.results.filter(x => !x.out);
+    if (bad.length) {
+      html += '<table><tr><th>文件</th><th>状态</th></tr>';
+      bad.forEach(x => html += '<tr><td>'+esc(x.file)+'</td><td>'+esc(x.status)+'</td></tr>');
+      html += '</table>';
+    }
+    showResult('anonResult', html, 'ok');
+    updateSpotButton();
+  } catch(e) { showResult('anonResult','<h3>出错</h3>'+esc(e),'error'); }
+  finally { busy(false); }
+}
+
+async function runSort() {
+  if (!requireOperator()) return;
+  if (!folder()) { alert('请先填写材料文件夹路径'); return; }
+  busy(true, '正在排序…');
+  try {
+    const d = await api('/api/sort', {folder:folder(), prefix:$('prefix').value, start:$('start').value});
+    if (d.error) { showResult('sortResult','<h3>出错</h3>'+esc(d.error),'error'); return; }
+    let html = '<h3>排序完成</h3>共 '+d.count+' 份。<p style="margin-top:8px;">输出目录：</p>' + pathWithBtn(d.out);
+    html += '<table><tr><th>原文件名</th><th>新文件名</th></tr>';
+    d.mapping.forEach(x => html += '<tr><td>'+esc(x.from)+'</td><td>'+esc(x.to)+'</td></tr>');
+    html += '</table>';
+    showResult('sortResult', html, 'ok');
+  } catch(e) { showResult('sortResult','<h3>出错</h3>'+esc(e),'error'); }
+  finally { busy(false); }
+}
+
+function applyConfigToEditor(d, silent) {
+  let s = '';
+  ['固定敏感词','指导老师姓名','学院名称','其他需脱敏词'].forEach(k => { s += '['+k+']\n'+(d[k]||[]).join('\n')+'\n\n'; });
+  ['电话正则','学号正则','姓名正则','邮箱正则'].forEach(k => { s += '['+k+']\n'+(d[k]||'')+'\n\n'; });
+  $('cfgText').value = s.trim();
+  if (!silent) alert('已读取词表');
+}
+async function loadConfig(silent) {
+  try {
+    const d = await api('/api/config');
+    applyConfigToEditor(d, !!silent);
+    if (!silent) {
+      if (requireOperator()) await api('/api/log_action', {action:'读取当前词表'});
+      alert('已读取词表，并记入操作日志');
+    }
+  } catch(e) { if (!silent) alert('读取失败：'+e); }
+}
+function toggleConfigEditor() {
+  const card = $('cfgEditorCard');
+  if (!card) return;
+  card.style.display = card.style.display === 'none' ? 'block' : 'none';
+}
+async function autofillTerms() {
+  if (!requireOperator()) return;
+  if (!folder()) { alert('请先填写材料文件夹路径'); return; }
+  try {
+    const d = await api('/api/autofill_terms', {folder:folder(), config:parseCfgEditor()});
+    if (d.error) { alert('自动识别失败：'+d.error); return; }
+    $('cfgEditorCard').style.display = 'block';
+    applyConfigToEditor(d.config, true);
+    const prefix = lastFileCount === null ? '' : ('共找到 '+lastFileCount+' 份材料；');
+    $('fileInfo').textContent = prefix + '已把识别建议填入编辑区：学院 '+d.colleges+' 个、指导教师 '+d.teachers+' 个。请逐条核对，误判的直接删掉。';
+    $('fileInfo').className = 'ok';
+    alert('已填入识别建议（学院 '+d.colleges+' 个、指导教师 '+d.teachers+' 个）。\n这些只是建议：请展开的编辑区里逐条核对，误判的删掉即可。\n删掉的名字脱敏时就不会再被遮挡。');
+  } catch(e) { alert('自动识别失败：'+e); }
+}
+
+function parseCfgEditor() {
+  const lines = $('cfgText').value.split('\n');
+  const cfg = {}; let cur = null;
+  lines.forEach(line => {
+    line = line.trim();
+    if (!line) return;
+    if (line.startsWith('[') && line.endsWith(']')) { cur = line.slice(1,-1); cfg[cur] = []; }
+    else if (cur && cur.endsWith('正则')) { cfg[cur] = line; cur = null; }
+    else if (cur) { cfg[cur].push(line); }
+  });
+  return cfg;
+}
+async function saveConfig() {
+  if (!requireOperator()) return;
+  const cfg = parseCfgEditor();
+  try {
+    const d = await api('/api/config', {config:cfg});
+    alert(d.error ? ('保存失败：'+d.error) : '词表已保存。下次打开会沿用这份词表。');
+  } catch(e) { alert('保存失败：'+e); }
+}
+updateGates();
+loadConfig(true);
+</script>
+</body>
+</html>
