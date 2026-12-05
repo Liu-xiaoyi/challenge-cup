@@ -1,0 +1,87 @@
+name: self-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+      - name: 编译检查
+        run: python -X utf8 -m py_compile server.py core/*.py 快速自检.py 打包.py make_test_data.py launcher.py
+
+      # 规则只描述「形状」，仓库里不保存任何真实院名、人名、项目名或本机目录名。
+      # 本院专属关键词请在仓库 Settings → Secrets 里配置 PRIVACY_EXTRA_PATTERNS
+      # （一行一个正则），本地可用同名环境变量。这样规则生效，但词表永不公开。
+      - name: 隐私守护（禁止真实材料入库）
+        env:
+          PRIVACY_EXTRA_PATTERNS: ${{ secrets.PRIVACY_EXTRA_PATTERNS }}
+        run: |
+          python - <<'PY'
+          import os, re, sys
+
+          RULES = [
+              ('微信号',        r'wxid_[A-Za-z0-9_]{6,}'),
+              ('本机用户目录',  r'[A-Za-z]:[\\/]Users[\\/]|/Users/'),
+              ('个人邮箱',      r'[\w.+-]+@(?!users\.noreply\.github\.com|example\.(?:com|org))[\w-]+\.[\w.-]+'),
+              ('真实手机号',    r'(?<!\d)1[3-9]\d{9}(?!\d)'),
+          ]
+
+          # 仓库自带的合成测试号码，统一放行；真实号段一律拦截
+          TEST_PREFIXES = ('13800', '13900', '13700', '13600', '13500',
+                           '138001', '139001', '137001', '136001')
+
+          # 材料文件 / 打包产物 / 运行时私有数据，不允许作为文件入库
+          BAD_EXT = {'.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
+                     '.zip', '.rar', '.7z', '.exe', '.png', '.jpg', '.jpeg',
+                     '.bmp', '.tif', '.tiff', '.onnx'}
+          BAD_NAME = re.compile(r'^(敏感词表(?!\.example)|日志|输出|测试数据|发布包|备份_)')
+          TEXT_EXT = {'.py', '.md', '.html', '.json', '.txt', '.yml', '.yaml',
+                      '.bat', '.cfg', '.ini', ''}
+          # .github 下是规则定义本身，不参与内容扫描
+          SKIP_DIRS = {'.git', '.github', '__pycache__', '.venv'}
+
+          extra = [p.strip() for p in
+                   os.environ.get('PRIVACY_EXTRA_PATTERNS', '').splitlines() if p.strip()]
+
+          bad = []
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+              for fn in files:
+                  p = os.path.join(root, fn)
+                  ext = os.path.splitext(fn)[1].lower()
+                  if ext in BAD_EXT:
+                      bad.append((p, '二进制材料/打包产物不得入库'))
+                  if BAD_NAME.search(fn):
+                      bad.append((p, '运行时私有文件不得入库'))
+                  if ext not in TEXT_EXT:
+                      continue
+                  s = open(p, encoding='utf-8', errors='ignore').read()
+                  for label, pat in RULES:
+                      for m in re.finditer(pat, s):
+                          if label == '真实手机号' and m.group().startswith(TEST_PREFIXES):
+                              continue
+                          line = s.count('\n', 0, m.start()) + 1
+                          bad.append((f'{p}:{line}', label))
+                  for pat in extra:
+                      if re.search(pat, s):
+                          bad.append((p, '自定义隐私规则'))
+
+          if bad:
+              print('发现疑似真实材料，禁止入库：')
+              for p, label in bad:
+                  print(' ', label, p)
+              sys.exit(1)
+          print('隐私守护通过：未发现真实材料特征')
+          PY
+
+      - name: 快速自检（纯合成数据，不依赖任何本机材料）
+        run: python -X utf8 快速自检.py

@@ -1,0 +1,48 @@
+# 运行时生成的私有数据：绝不能提交
+敏感词表.json
+敏感词表_旧版备份.json
+privacy_patterns.local.txt
+日志/
+输出/
+测试数据/
+发布包/
+build/
+dist/
+备份_*/
+*.spec
+
+# 二进制材料与打包产物：exe 走 GitHub Releases，不进 Git
+*.exe
+*.zip
+*.rar
+*.7z
+*.pdf
+*.docx
+*.doc
+*.xlsx
+*.xls
+*.pptx
+*.ppt
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.tif
+*.tiff
+*.onnx
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# 本地服务与系统文件
+server.pid
+自检结果.txt
+.selfcheck
+.write_probe
+.DS_Store
+Thumbs.db
